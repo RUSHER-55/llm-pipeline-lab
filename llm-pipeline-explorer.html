@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Token → Space | LLM Pipeline Lab</title>
+<style>
+:root{--bg:#0b0b1a;--bg2:#14122e;--card:rgba(255,255,255,.06);--bd:rgba(255,255,255,.12);--tx:#ecebff;--mu:#9a98c4;--a:#8b5cf6;--b:#22d3ee;--c:#f472b6;--inp:rgba(0,0,0,.35);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f4f2ff;--bg2:#e6f7fb;--card:rgba(255,255,255,.75);--bd:rgba(80,60,160,.18);--tx:#1d1a3a;--mu:#5d5a85;--inp:rgba(255,255,255,.9)}}
+:root[data-theme="light"]{--bg:#f4f2ff;--bg2:#e6f7fb;--card:rgba(255,255,255,.75);--bd:rgba(80,60,160,.18);--tx:#1d1a3a;--mu:#5d5a85;--inp:rgba(255,255,255,.9)}
+:root[data-theme="dark"]{--bg:#0b0b1a;--bg2:#14122e}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--tx);background:radial-gradient(900px 500px at 85% -5%,color-mix(in srgb,var(--a) 35%,transparent),transparent),radial-gradient(800px 500px at -5% 105%,color-mix(in srgb,var(--b) 25%,transparent),transparent),linear-gradient(160deg,var(--bg),var(--bg2));background-attachment:fixed;min-height:100%}
+.wrap{display:grid;grid-template-columns:240px 1fr;gap:28px;max-width:1280px;margin:0 auto;padding:28px 20px}
+aside{position:sticky;top:24px;align-self:start}
+.logo{font-weight:800;font-size:22px;line-height:1.15;background:linear-gradient(90deg,var(--b),var(--a),var(--c));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mu);font-size:13px;margin:10px 0 22px;line-height:1.5}
+nav a{display:flex;gap:10px;align-items:center;padding:10px 12px;margin-bottom:8px;border-radius:12px;color:var(--tx);text-decoration:none;font-size:14px;border:1px solid var(--bd);background:var(--card);backdrop-filter:blur(10px)}
+nav a i{font-style:normal;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:700;background:linear-gradient(135deg,var(--a),var(--b));color:#fff}
+.tbtn{margin-top:14px;width:100%}
+main{display:grid;gap:24px;min-width:0}
+section{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:24px;backdrop-filter:blur(14px);box-shadow:0 20px 50px -25px rgba(0,0,0,.5)}
+h2{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:10px}
+h2 span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--b);border:1px solid var(--b);padding:3px 8px;border-radius:99px}
+h3{font-size:14px;margin:18px 0 8px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+p.d{color:var(--mu);font-size:14px;margin:4px 0 14px;line-height:1.5}
+textarea,input[type=text]{width:100%;background:var(--inp);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:12px;font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical;outline:none}
+textarea:focus,input:focus{border-color:var(--a);box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 30%,transparent)}
+button{cursor:pointer;border:0;border-radius:12px;padding:11px 18px;font-weight:600;font-size:14px;color:#fff;background:linear-gradient(135deg,var(--a),var(--c));box-shadow:0 8px 20px -8px var(--a);transition:transform .15s}
+button:hover{transform:translateY(-2px)}
+button.g{background:var(--card);color:var(--tx);border:1px solid var(--bd);box-shadow:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:4px 10px;border-radius:99px;font:13px ui-monospace,Menlo,monospace;border:1px solid var(--bd);background:var(--inp)}
+.chip.drop{opacity:.35;text-decoration:line-through}
+.tok{padding:6px 10px;border-radius:9px;font:13px ui-monospace,Menlo,monospace;color:#fff;display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+.tok small{font-size:10px;opacity:.75}
+.tok.sub{background:linear-gradient(135deg,#f59e0b,#ef4444)}
+.tok.unk{background:#475569}
+.stat{display:flex;gap:12px;margin:12px 0;flex-wrap:wrap}
+.stat div{flex:1;min-width:110px;padding:12px;border-radius:14px;background:var(--inp);border:1px solid var(--bd)}
+.stat b{display:block;font-size:24px;background:linear-gradient(90deg,var(--b),var(--a));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:12px;color:var(--mu)}
+input[type=range]{width:100%;accent-color:var(--a)}
+.out{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;min-height:40px}
+#stage{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--bd);background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--a) 22%,transparent),var(--inp) 70%);margin-top:16px}
+canvas{display:block;width:100%;height:440px;cursor:grab;touch-action:none}
+#tip{position:absolute;pointer-events:none;background:rgba(10,10,30,.92);color:#fff;border:1px solid var(--bd);padding:6px 10px;border-radius:8px;font-size:12px;max-width:240px;display:none}
+.legend{display:grid;gap:6px;margin-top:14px;font-size:13px}
+.legend div{display:flex;gap:8px;align-items:flex-start;color:var(--mu)}
+.legend i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:4px}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}aside{position:static}nav{display:flex;gap:8px}nav a{flex:1;margin:0}.split{grid-template-columns:1fr}canvas{height:340px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<aside>
+  <div class="logo">Token → Space<br>LLM Pipeline Lab</div>
+  <p class="sub">Text kaise tokens banta hai, aur phir 3D space ke points.</p>
+  <nav><a href="#tok"><i>1</i> Tokenizer</a><a href="#emb"><i>2</i> Embeddings 3D</a></nav>
+  <button class="g tbtn" id="theme">🌓 Toggle theme</button>
+</aside>
+<main>
+<section id="tok">
+  <h2>Tokenizer <span>Step 1</span></h2>
+  <p class="d">Corpus se vocabulary banao, phir kisi bhi sentence ko tokens mein todo.</p>
+  <div class="split">
+    <div>
+      <h3>Sentences to learn words from</h3>
+      <textarea id="corpus" rows="8">The cat sat on the mat.
+The dog sat on the rug.
+The cat saw the dog!
+A dog and a cat can be friends.
+Do you like the cat?
+I don't like the rain, but I like the sun.</textarea>
+      <div class="row"><button id="build">Build vocabulary</button></div>
+    </div>
+    <div>
+      <h3>Vocabulary size</h3>
+      <input type="range" id="vs" min="1" max="10" value="10">
+      <p class="d" style="margin-top:8px">Left drag karo to vocabulary chhoti hogi. Dropped words chhote subword pieces mein tootenge — token count badhta dekho.</p>
+      <h3>Words kept in vocabulary</h3>
+      <div class="chips" id="vocab"></div>
+    </div>
+  </div>
+  <h3>Encode a sentence</h3>
+  <input type="text" id="enc" value="The dogs liked the sunny zebra.">
+  <div class="row"><button id="tokb">Tokenize</button></div>
+  <div class="stat"><div><b id="s1">0</b><span>tokens</span></div><div><b id="s2">0</b><span>words</span></div><div><b id="s3">0</b><span>vocab size</span></div></div>
+  <div class="out" id="tout"></div>
+</section>
+
+<section id="emb">
+  <h2>Embeddings in 3D <span>Step 2</span></h2>
+  <p class="d">Har sentence ek vector hai. PCA se usse 3D mein dikhaya gaya hai: milte-julte matlab wale paas aate hain. Drag karke ghumao.</p>
+  <h3>Sentences (one per line)</h3>
+  <textarea id="sents" rows="8">The cat sat on the mat.
+A kitten rested on the rug.
+The bat sat on the mat.
+I love programming in Python.
+Coding in Python is my passion.
+Pythons are large snakes.
+The stock market crashed today.
+Share prices fell sharply.</textarea>
+  <div class="row"><button id="plot">Embed and plot</button><button class="g" id="spin">⏯ Auto-rotate</button></div>
+  <div id="stage"><canvas id="cv"></canvas><div id="tip"></div></div>
+  <div class="legend" id="legend"></div>
+  <h3>Try your own word or sentence</h3>
+  <input type="text" id="mine" value="Dogs are loyal pets">
+  <div class="row"><button id="addp">Tokenize, embed &amp; add to plot</button></div>
+  <div class="out" id="mout"></div>
+</section>
+</main>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const words=t=>(t.toLowerCase().match(/[a-z']+/g)||[]);
+// ---------- THEME ----------
+$('theme').onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':!matchMedia('(prefers-color-scheme: light)').matches;r.dataset.theme=dark?'light':'dark'};
+
+// ---------- TOKENIZER ----------
+let freq=[],vocabAll=[],chars=new Set(),keep=new Set();
+function build(){
+  const f={};chars=new Set();
+  words($('corpus').value).forEach(w=>{f[w]=(f[w]||0)+1;[...w].forEach(c=>chars.add(c))});
+  freq=Object.entries(f).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  const sl=$('vs');sl.max=Math.max(freq.length,1);sl.min=1;sl.value=freq.length;
+  applyVocab();
+}
+function applyVocab(){
+  const n=+$('vs').value;keep=new Set(freq.slice(0,n).map(x=>x[0]));
+  $('vocab').innerHTML=freq.map(([w,c])=>`<span class="chip ${keep.has(w)?'':'drop'}">${w} <small style="opacity:.6">×${c}</small></span>`).join('');
+  $('s3').textContent=keep.size+chars.size;
+  tokenize();
+}
+function encWord(w){
+  if(keep.has(w))return[{t:w,k:'w'}];
+  const out=[];let i=0;
+  while(i<w.length){
+    let m=null;
+    for(let j=w.length;j>i;j--){const p=w.slice(i,j);if(keep.has(p)||(j-i===1&&chars.has(p))){m=p;break}}
+    if(!m){out.push({t:'[UNK]',k:'u'});i++}else{out.push({t:(i?'##':'')+m,k:'s'});i+=m.length}
+  }
+  return out;
+}
+const hue=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
+function tokens(text){return words(text).flatMap(encWord)}
+function chipHTML(t){const cls=t.k==='u'?'unk':t.k==='s'?'sub':'';const st=t.k==='w'?`style="background:linear-gradient(135deg,hsl(${hue(t.t)} 70% 52%),hsl(${(hue(t.t)+50)%360} 70% 45%))"`:'';
+  return `<span class="tok ${cls}" ${st}>${t.t}<small>#${t.k==='u'?'?':(vid(t.t))}</small></span>`}
+const vid=t=>{const l=[...keep,...[...chars].sort()];const i=l.indexOf(t.replace('##',''));return i<0?'?':i};
+function tokenize(){const text=$('enc').value;const tk=tokens(text);$('tout').innerHTML=tk.map(chipHTML).join('');$('s1').textContent=tk.length;$('s2').textContent=words(text).length}
+$('build').onclick=build;$('vs').oninput=applyVocab;$('tokb').onclick=tokenize;$('enc').oninput=tokenize;
+
+// ---------- EMBEDDINGS ----------
+const CONC={
+ animal:'cat cats kitten dog dogs puppy bat pets pet loyal animal animals friends fur',
+ home:'mat rug sat rested sofa floor on rain',
+ code:'programming python coding code software developer computer program script java',
+ snake:'snakes snake pythons large reptile boa venom',
+ money:'stock market crashed share shares prices price fell sharply money economy bank trading today',
+ feel:'love passion like enjoy favorite'
+};
+const CK=Object.keys(CONC),CW={};CK.forEach((k,i)=>CONC[k].split(' ').forEach(w=>{(CW[w]=CW[w]||[]).push(i)}));
+const STOP=new Set('the a an is are was in of and my i you to do can be but on it'.split(' '));
+const HD=24;
+function hrand(s,i){let h=2166136261^i;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}h^=h>>>13;h=Math.imul(h,0x5bd1e995);h^=h>>>15;return((h>>>0)/4294967295)*2-1}
+function wordVec(w){
+  const v=new Array(CK.length+HD).fill(0);
+  (CW[w]||[]).forEach(i=>v[i]+=1.6);
+  // stem-ish: partial matches (pythonic -> python)
+  if(!CW[w])for(const k in CW)if(k.length>3&&(w.startsWith(k)||k.startsWith(w)&&w.length>3))CW[k].forEach(i=>v[i]+=.9);
+  for(let i=0;i<HD;i++)v[CK.length+i]=hrand(w,i)*.35;
+  return v;
+}
+function embed(text){
+  const ws=words(text).filter(w=>!STOP.has(w));const out=new Array(CK.length+HD).fill(0);
+  (ws.length?ws:words(text)).forEach(w=>wordVec(w).forEach((x,i)=>out[i]+=x));
+  const n=Math.hypot(...out)||1;return out.map(x=>x/n);
+}
+let pts=[],mean=[],comps=[],proj=null;
+function pca(X){
+  const d=X[0].length;mean=Array(d).fill(0);X.forEach(r=>r.forEach((x,i)=>mean[i]+=x/X.length));
+  let R=X.map(r=>r.map((x,i)=>x-mean[i]));comps=[];
+  for(let c=0;c<3;c++){
+    let v=Array.from({length:d},(_,i)=>Math.sin(i*7+c+1));
+    for(let it=0;it<60;it++){
+      const s=R.map(r=>r.reduce((a,x,i)=>a+x*v[i],0));
+      let nv=Array(d).fill(0);R.forEach((r,j)=>r.forEach((x,i)=>nv[i]+=x*s[j]));
+      const n=Math.hypot(...nv)||1;v=nv.map(x=>x/n);
+    }
+    comps.push(v);
+    R=R.map(r=>{const s=r.reduce((a,x,i)=>a+x*v[i],0);return r.map((x,i)=>x-s*v[i])});
+  }
+}
+const toPt=e=>comps.map(c=>e.reduce((a,x,i)=>a+(x-mean[i])*c[i],0));
+let COL=['#22d3ee','#f472b6','#facc15','#34d399','#a78bfa'];
+function kmeans(P,k){
+  const n=P.length;k=Math.min(k,n);let ci=[0];
+  while(ci.length<k){let best=-1,bd=-1;P.forEach((p,i)=>{const d=Math.min(...ci.map(c=>dist(p,P[c])));if(d>bd){bd=d;best=i}});ci.push(best)}
+  let C=ci.map(i=>P[i].slice()),lab=Array(n).fill(0);
+  for(let it=0;it<20;it++){
+    lab=P.map(p=>{let b=0,bd=1e9;C.forEach((c,j)=>{const d=dist(p,c);if(d<bd){bd=d;b=j}});return b});
+    C=C.map((c,j)=>{const m=P.filter((_,i)=>lab[i]===j);return m.length?[0,1,2].map(a=>m.reduce((s,p)=>s+p[a],0)/m.length):c});
+  }
+  return lab;
+}
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+function plot(){
+  const lines=$('sents').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(lines.length<3){return}
+  const E=lines.map(embed);pca(E);
+  pts=lines.map((t,i)=>({t,p:toPt(E[i]),user:false}));
+  const sc=Math.max(...pts.flatMap(p=>p.p.map(Math.abs)))||1;proj=sc;
+  const lab=kmeans(pts.map(p=>p.p),Math.min(4,Math.ceil(lines.length/2)));
+  pts.forEach((p,i)=>p.c=lab[i]);legend();
+}
+function legend(){$('legend').innerHTML=pts.map((p,i)=>`<div><i style="background:${p.user?'#fff;box-shadow:0 0 8px #fff':COL[p.c%COL.length]}"></i><span>${p.user?'★ ':''}${i+1}. ${p.t}</span></div>`).join('')}
+$('plot').onclick=plot;
+$('addp').onclick=()=>{
+  const t=$('mine').value.trim();if(!t||!comps.length)return;
+  const tk=tokens(t);$('mout').innerHTML=tk.map(chipHTML).join('');
+  const p=toPt(embed(t));
+  // nearest neighbour colour
+  let b=0,bd=1e9;pts.filter(x=>!x.user).forEach(q=>{const d=dist(p,q.p);if(d<bd){bd=d;b=q.c}});
+  pts=pts.filter(x=>!x.user);pts.push({t,p,user:true,c:b});legend();
+  proj=Math.max(proj,...p.map(Math.abs));
+};
+
+// ---------- 3D RENDER ----------
+const cv=$('cv'),ctx=cv.getContext('2d'),tip=$('tip');
+let ry=.6,rx=.35,auto=true,drag=null,hover=-1,scr=[];
+$('spin').onclick=()=>auto=!auto;
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};
+cv.onpointerup=()=>{drag=null;cv.style.cursor='grab'};
+cv.onpointermove=e=>{
+  const r=cv.getBoundingClientRect();
+  if(drag){ry+=(e.clientX-drag[0])*.01;rx+=(e.clientY-drag[1])*.01;rx=Math.max(-1.4,Math.min(1.4,rx));drag=[e.clientX,e.clientY];auto=false}
+  const mx=e.clientX-r.left,my=e.clientY-r.top;hover=-1;let bd=18;
+  scr.forEach((s,i)=>{const d=Math.hypot(s.x-mx,s.y-my);if(d<bd){bd=d;hover=i}});
+  if(hover>=0){tip.style.display='block';tip.textContent=pts[hover].t;tip.style.left=Math.min(mx+12,r.width-250)+'px';tip.style.top=(my+12)+'px'}else tip.style.display='none';
+};
+function frame(){
+  const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;
+  if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  if(auto)ry+=.004;
+  const S=Math.min(W,H)*.34/(proj||1),cy=Math.cos(ry),sy=Math.sin(ry),cx=Math.cos(rx),sx=Math.sin(rx);
+  const P=(x,y,z)=>{let a=x*cy+z*sy,c=-x*sy+z*cy,b=y*cx-c*sx,d=y*sx+c*cx;const f=3.4/(3.4+d*S/ (Math.min(W,H)*.34)*.35);return{x:W/2+a*S*f,y:H/2-b*S*f,z:d,f}};
+  const mx=(proj||1)*1.15,css=getComputedStyle(document.documentElement);
+  const axc='rgba(160,155,210,.35)';
+  [[[-mx,0,0],[mx,0,0],'X'],[[0,-mx,0],[0,mx,0],'Y'],[[0,0,-mx],[0,0,mx],'Z']].forEach(([a,b,n])=>{
+    const p=P(...a),q=P(...b);ctx.strokeStyle=axc;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+    ctx.fillStyle='rgba(160,155,210,.8)';ctx.font='11px system-ui';ctx.fillText('PC'+'XYZ'.indexOf(n)+1,q.x+4,q.y)});
+  // floor grid
+  ctx.strokeStyle='rgba(160,155,210,.12)';
+  for(let i=-4;i<=4;i++){const t=i/4*mx;[[[t,-mx,-mx],[t,-mx,mx]],[[-mx,-mx,t],[mx,-mx,t]]].forEach(([a,b])=>{const p=P(...a),q=P(...b);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()})}
+  scr=pts.map(p=>P(...p.p));
+  const order=scr.map((s,i)=>i).sort((a,b)=>scr[b].z-scr[a].z);
+  order.forEach(i=>{
+    const s=scr[i],p=pts[i],col=p.user?'#ffffff':COL[p.c%COL.length],r=(p.user?9:7)*s.f*(i===hover?1.4:1);
+    const g=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,r*3);g.addColorStop(0,col+'88');g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,s.y,r*3,0,7);ctx.fill();
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(s.x,s.y,r,0,7);ctx.fill();
+    ctx.fillStyle='rgba(236,235,255,.95)';ctx.font='bold 11px system-ui';ctx.fillText(p.user?'★':i+1,s.x+r+4,s.y+4);
+  });
+  requestAnimationFrame(frame);
+}
+build();plot();frame();
+</script>
+</body>
+</html>
